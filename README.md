@@ -212,11 +212,14 @@ Outputs land under `smoke_outputs/libero_<suite>_pretrained/`:
 
 ### LIBERO fine-tuning
 
-The fine-tune is long (paper: 150K steps on 8× A100, ≈18 h). For now, the Makefile only prints the recommended command — adapt it to your hardware:
+The fine-tune is long (paper: 150K steps on 8× A100, ≈18 h on H100, ≈24–30 h on 4× A6000). The Makefile prints the recommended command — copy-paste, review, then launch:
 
 ```bash
-make finetune-libero-spatial-help
+make finetune-libero-spatial-help     # OpenVLA-OFT with L1 head (paper recipe)
+make train-dp-libero-spatial-help     # Diffusion Policy baseline — 2 paths (DP head vs LeRobot DP)
 ```
+
+`Path A` (OpenVLA-OFT diffusion head) reuses the existing pipeline; `Path B` (LeRobot DP) is a cleaner non-VLA comparison but requires writing a LIBERO-HDF5 → LeRobotDataset converter first.
 
 ### Datasets
 

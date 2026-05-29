@@ -1,0 +1,45 @@
+Two paths to a Diffusion Policy baseline on libero_spatial. Pick one.
+
+─── PATH A — OpenVLA-OFT with diffusion action head (fastest setup) ───
+Reuses the OpenVLA-OFT training pipeline; toggles the action head from L1 to diffusion.
+Same RLDS data, same eval script, same env. ~24h on 4× A6000 (paper: 150K steps on 8× A100).
+
+    cd $REPO_REMOTE/openvla-oft && torchrun --standalone --nnodes 1 --nproc-per-node 4 \
+        vla-scripts/finetune.py \
+        --vla_path openvla/openvla-7b \
+        --data_root_dir $REPO_REMOTE/huggingface/modified_libero_rlds \
+        --dataset_name libero_spatial_no_noops \
+        --run_root_dir $REPO_ROOT/runs/dp_head_libero_spatial \
+        --use_l1_regression False --use_diffusion True \
+        --num_diffusion_steps_train 50 \
+        --use_film False --num_images_in_input 2 --use_proprio True \
+        --batch_size 4 --learning_rate 5e-4 \
+        --num_steps_before_decay 100000 --max_steps 150005 --save_freq 10000 \
+        --image_aug True --lora_rank 32 \
+        --run_id_note 4xA6000--dp_head--libero_spatial
+
+─── PATH B — LeRobot Diffusion Policy (cleanest standalone DP) ───
+True visuomotor DP (Chi et al.) without any LLM. Cleanest "non-VLA" comparison.
+Requires data conversion (LIBERO HDF5 → LeRobotDataset). ~4-8h training on 1× A6000.
+
+Step 1 — convert dataset (TODO: src/robot_sim_vla/datasets/libero_to_lerobot.py)
+
+    $PY_LEROBOT -m robot_sim_vla.datasets.libero_to_lerobot \
+        --src $REPO_REMOTE/LIBERO/libero/datasets/libero_spatial \
+        --out $HOME/lerobot_data/libero_spatial
+
+Step 2 — train (after converter is ready)
+
+    $PY_LEROBOT $REPO_REMOTE/lerobot/src/lerobot/scripts/train.py \
+        --policy.type=diffusion \
+        --dataset.repo_id=libero_spatial_local \
+        --output_dir=$REPO_ROOT/runs/lerobot_dp_libero_spatial
+
+─── Recommendation ───
+Path A is faster to launch (no data conversion) and produces a "VLA with diffusion head" —
+a useful ablation showing the value of the diffusion action head over L1 regression.
+
+Path B is the cleaner non-VLA comparison the OpenVLA paper itself uses. Choose this when
+you have time to write the HDF5 → LeRobotDataset converter (~1-2h dev).
+
+For portfolio storytelling, run both — Path A first (1 day wallclock), Path B later.

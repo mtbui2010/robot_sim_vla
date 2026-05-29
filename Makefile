@@ -125,27 +125,16 @@ download-libero-rlds:  ## Download LIBERO RLDS datasets (modified_libero_rlds, ~
 
 # ───── Fine-tuning (placeholders, long-running) ─────
 
+# Print-only targets: training is a multi-hour job, so the Makefile just prints
+# the recommended command. Copy-paste to run, after reviewing.
+
+.PHONY: train-dp-libero-spatial-help
+train-dp-libero-spatial-help:  ## Print 2 paths for training a Diffusion Policy baseline on libero_spatial
+	@REPO_ROOT=$(REPO_DIR) REPO_REMOTE=$(REMOTE_DIR) PY_LEROBOT=$(PY_LEROBOT) envsubst < $(SCRIPTS_DIR)/help_train_dp.txt
+
 .PHONY: finetune-libero-spatial-help
-finetune-libero-spatial-help:  ## Print the recommended fine-tune command for libero_spatial
-	@cat <<-'EOF'
-	# Fine-tune OpenVLA-OFT on libero_spatial.
-	# Requires the libero_spatial_no_noops RLDS dataset (see `make download-libero-rlds`).
-	# This is a long job (paper used 150K steps on 8×A100).
-	#
-	# Example (4× A6000, batch=4 per GPU = effective batch 16):
-	#
-	cd $(OPENVLA_OFT) && OMNI_KIT_ACCEPT_EULA=YES torchrun --standalone --nnodes 1 --nproc-per-node 4 vla-scripts/finetune.py \
-	    --vla_path openvla/openvla-7b \
-	    --data_root_dir $(REMOTE_DIR)/huggingface/modified_libero_rlds \
-	    --dataset_name libero_spatial_no_noops \
-	    --run_root_dir $(REPO_DIR)/runs \
-	    --use_l1_regression True --use_diffusion False --use_film False \
-	    --num_images_in_input 2 --use_proprio True \
-	    --batch_size 4 --learning_rate 5e-4 \
-	    --num_steps_before_decay 100000 --max_steps 150005 --save_freq 10000 \
-	    --image_aug True --lora_rank 32 \
-	    --run_id_note 4xA6000--parallel_dec--8_acts_chunk--continuous_acts--L1_regression
-	EOF
+finetune-libero-spatial-help:  ## Print the recommended OpenVLA-OFT fine-tune command (L1 head)
+	@REPO_ROOT=$(REPO_DIR) REPO_REMOTE=$(REMOTE_DIR) envsubst < $(SCRIPTS_DIR)/help_finetune_libero.txt
 
 # ───── Housekeeping ─────
 
