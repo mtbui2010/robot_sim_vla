@@ -219,7 +219,27 @@ make finetune-libero-spatial-help     # OpenVLA-OFT with L1 head (paper recipe)
 make train-dp-libero-spatial-help     # Diffusion Policy baseline — 2 paths (DP head vs LeRobot DP)
 ```
 
-`Path A` (OpenVLA-OFT diffusion head) reuses the existing pipeline; `Path B` (LeRobot DP) is a cleaner non-VLA comparison but requires writing a LIBERO-HDF5 → LeRobotDataset converter first.
+`Path A` (OpenVLA-OFT diffusion head) reuses the existing pipeline; `Path B` (LeRobot DP) is the cleaner non-VLA comparison.
+
+### LeRobot Diffusion Policy baseline (Path B)
+
+1. **Convert LIBERO HDF5 → LeRobotDataset** (one-time per suite, ~11 min for libero_spatial / 500 demos):
+
+   ```bash
+   make convert-libero-to-lerobot SUITE=libero_spatial
+   ```
+
+   Output goes to `$LEROBOT_DATA_ROOT/<suite>/` (default `~/lerobot_data/`).
+
+2. **Train** the Diffusion Policy on the converted dataset (~4–8 h on 1× A6000 for 100K steps):
+
+   ```bash
+   make train-dp-libero SUITE=libero_spatial DP_STEPS=100000 DP_BATCH=64
+   ```
+
+   Checkpoints land in `runs/lerobot_dp_libero_spatial/`. Tweak `DP_STEPS`, `DP_BATCH`, `SEED` via `make` env vars.
+
+3. **Evaluate** the trained policy on the same LIBERO env (TODO — needs a small adapter to map LeRobot DP actions into the LIBERO env's observation/action spaces; tracked under Phase 2 baselines).
 
 ### Datasets
 

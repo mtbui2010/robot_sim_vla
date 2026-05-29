@@ -123,6 +123,46 @@ eval-libero-all: eval-libero-spatial eval-libero-object eval-libero-goal eval-li
 download-libero-rlds:  ## Download LIBERO RLDS datasets (modified_libero_rlds, ~10GB)
 	$(PY_OFT) $(OPENVLA_OFT)/scripts/extern/download_libero_db.py
 
+LEROBOT_DATA_ROOT ?= $(HOME)/lerobot_data
+LIBERO_HDF5_ROOT  := $(REMOTE_DIR)/LIBERO/libero/datasets
+
+.PHONY: convert-libero-to-lerobot
+convert-libero-to-lerobot:  ## Convert LIBERO HDF5 -> LeRobotDataset for given SUITE (default libero_spatial)
+	$(PY_LEROBOT) -m robot_sim_vla.datasets.libero_to_lerobot \
+	    --src $(LIBERO_HDF5_ROOT)/$(SUITE) \
+	    --repo-id libero_local/$(SUITE) \
+	    --root $(LEROBOT_DATA_ROOT)/$(SUITE) \
+	    --overwrite
+
+SUITE ?= libero_spatial
+
+# ───── LeRobot Diffusion Policy training (Path B baseline) ─────
+
+DP_OUTPUT_DIR := $(REPO_DIR)/runs/lerobot_dp_$(SUITE)
+DP_STEPS      ?= 100000
+DP_BATCH      ?= 64
+DP_SAVE_FREQ  ?= 10000
+DP_LOG_FREQ   ?= 500
+
+.PHONY: train-dp-libero
+train-dp-libero:  ## Train LeRobot Diffusion Policy on the converted LeRobotDataset (SUITE=libero_spatial)
+	$(PY_LEROBOT) $(REMOTE_DIR)/lerobot/src/lerobot/scripts/train.py \
+	    --policy.type=diffusion \
+	    --policy.push_to_hub=false \
+	    --policy.crop_shape="[112,112]" \
+	    --policy.use_separate_rgb_encoder_per_camera=true \
+	    --policy.use_amp=true \
+	    --dataset.repo_id=libero_local/$(SUITE) \
+	    --dataset.root=$(LEROBOT_DATA_ROOT)/$(SUITE) \
+	    --output_dir=$(DP_OUTPUT_DIR) \
+	    --batch_size=$(DP_BATCH) \
+	    --steps=$(DP_STEPS) \
+	    --save_freq=$(DP_SAVE_FREQ) \
+	    --log_freq=$(DP_LOG_FREQ) \
+	    --seed=$(SEED) \
+	    --num_workers=8 \
+	    --wandb.enable=false
+
 # ───── Fine-tuning (placeholders, long-running) ─────
 
 # Print-only targets: training is a multi-hour job, so the Makefile just prints
