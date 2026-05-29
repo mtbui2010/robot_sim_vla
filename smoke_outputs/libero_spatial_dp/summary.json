@@ -1,0 +1,8 @@
+{
+  "suite": "libero_spatial",
+  "checkpoint": "/home/trung/trung_workdir/robot_sim_vla/runs/lerobot_dp_libero_spatial/checkpoints/last/pretrained_model",
+  "num_trials_per_task": 2,
+  "total_episodes": 20,
+  "total_successes": 14,
+  "overall_success_rate": 0.7
+}

@@ -1,0 +1,59 @@
+[dp-eval] checkpoint = /home/trung/trung_workdir/robot_sim_vla/runs/lerobot_dp_libero_spatial/checkpoints/last/pretrained_model
+[dp-eval] suite      = libero_spatial
+[dp-eval] trials/task= 2
+[dp-eval] policy loaded: DiffusionPolicy, n_params=277,995,521
+
+[task 0/9] pick up the black bowl between the plate and the ramekin and place it on the plate
+  ep 1: success=True  total=1/1 (100.0%)
+  ep 2: success=True  total=2/2 (100.0%)
+  task success rate: 2/2 = 100.0%
+
+[task 1/9] pick up the black bowl next to the ramekin and place it on the plate
+  ep 1: success=True  total=3/3 (100.0%)
+  ep 2: success=False  total=3/4 (75.0%)
+  task success rate: 1/2 = 50.0%
+
+[task 2/9] pick up the black bowl from table center and place it on the plate
+  ep 1: success=True  total=4/5 (80.0%)
+  ep 2: success=True  total=5/6 (83.3%)
+  task success rate: 2/2 = 100.0%
+
+[task 3/9] pick up the black bowl on the cookie box and place it on the plate
+  ep 1: success=True  total=6/7 (85.7%)
+  ep 2: success=True  total=7/8 (87.5%)
+  task success rate: 2/2 = 100.0%
+
+[task 4/9] pick up the black bowl in the top drawer of the wooden cabinet and place it on the plate
+  ep 1: success=True  total=8/9 (88.9%)
+  ep 2: success=False  total=8/10 (80.0%)
+  task success rate: 1/2 = 50.0%
+
+[task 5/9] pick up the black bowl on the ramekin and place it on the plate
+  ep 1: success=False  total=8/11 (72.7%)
+  ep 2: success=False  total=8/12 (66.7%)
+  task success rate: 0/2 = 0.0%
+
+[task 6/9] pick up the black bowl next to the cookie box and place it on the plate
+  ep 1: success=True  total=9/13 (69.2%)
+  ep 2: success=True  total=10/14 (71.4%)
+  task success rate: 2/2 = 100.0%
+
+[task 7/9] pick up the black bowl on the stove and place it on the plate
+  ep 1: success=True  total=11/15 (73.3%)
+  ep 2: success=False  total=11/16 (68.8%)
+  task success rate: 1/2 = 50.0%
+
+[task 8/9] pick up the black bowl next to the plate and place it on the plate
+  ep 1: success=True  total=12/17 (70.6%)
+  ep 2: success=False  total=12/18 (66.7%)
+  task success rate: 1/2 = 50.0%
+
+[task 9/9] pick up the black bowl on the wooden cabinet and place it on the plate
+  ep 1: success=True  total=13/19 (68.4%)
+  ep 2: success=True  total=14/20 (70.0%)
+  task success rate: 2/2 = 100.0%
+
+[dp-eval] DONE
+Total episodes: 20
+Total successes: 14
+Overall success rate: 0.7000 (70.0%)

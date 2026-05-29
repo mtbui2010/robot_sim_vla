@@ -6,9 +6,9 @@ This repository tracks an end-to-end build: reusable Conda environments, smoke t
 
 ---
 
-## Headline result
+## Headline results
 
-Pretrained OpenVLA-OFT reproduces or slightly beats the paper baseline across all four LIBERO suites with a tiny 2-trials-per-task sample:
+### Pretrained OpenVLA-OFT — reproduces / slightly beats paper across all four LIBERO suites
 
 | Suite | Episodes | Success | Paper (500 ep, avg over 3 seeds) |
 |---|---:|---:|---:|
@@ -18,14 +18,23 @@ Pretrained OpenVLA-OFT reproduces or slightly beats the paper baseline across al
 | LIBERO-10 (Long) | 20 | **95.0%** | 94.5% |
 | **Overall** | **80** | **98.75%** | **97.1%** |
 
-Sample rollouts (a successful episode from each suite):
+### Head-to-head on LIBERO-Spatial: VLA vs non-VLA
 
-| Suite | Task | Video |
-|---|---|---|
-| Spatial | pick up the black bowl on the stove and place it on the plate | [sample_rollout_stove_bowl.mp4](smoke_outputs/libero_spatial_pretrained/sample_rollout_stove_bowl.mp4) |
-| Object  | pick up the ketchup and place it in the basket | [sample_rollout_juice.mp4](smoke_outputs/libero_object_pretrained/sample_rollout_juice.mp4) |
-| Goal    | put the bowl on top of the cabinet | [sample_rollout_goal.mp4](smoke_outputs/libero_goal_pretrained/sample_rollout_goal.mp4) |
-| 10 / Long | put the white mug on the left plate and put the yellow … | [sample_rollout_10.mp4](smoke_outputs/libero_10_pretrained/sample_rollout_10.mp4) |
+| Method | Success @ 20 ep | Notes |
+|---|---:|---|
+| **OpenVLA-OFT** (pretrained, 7B, language-conditioned) | **100.0%** | VLA path |
+| **LeRobot Diffusion Policy** (this work, 278M, no language) | **70.0%** | Non-VLA baseline, trained from scratch on the same 500 demos |
+| **Δ (VLA − DP)** | **+30.0 pp** | Language conditioning + foundation backbone help materially on this benchmark |
+
+Sample successful rollouts:
+
+| Suite | Method | Task | Video |
+|---|---|---|---|
+| Spatial | OpenVLA-OFT | pick up the black bowl on the stove and place it on the plate | [sample_rollout_stove_bowl.mp4](smoke_outputs/libero_spatial_pretrained/sample_rollout_stove_bowl.mp4) |
+| Object  | OpenVLA-OFT | pick up the ketchup and place it in the basket | [sample_rollout_juice.mp4](smoke_outputs/libero_object_pretrained/sample_rollout_juice.mp4) |
+| Goal    | OpenVLA-OFT | put the bowl on top of the cabinet | [sample_rollout_goal.mp4](smoke_outputs/libero_goal_pretrained/sample_rollout_goal.mp4) |
+| 10 / Long | OpenVLA-OFT | put the white mug on the left plate and put the yellow … | [sample_rollout_10.mp4](smoke_outputs/libero_10_pretrained/sample_rollout_10.mp4) |
+| Spatial | LeRobot DP | pick up the black bowl between the plate and the ramekin and place it on the plate | [sample_rollout_dp_bowl_plate.mp4](smoke_outputs/libero_spatial_dp/sample_rollout_dp_bowl_plate.mp4) |
 
 ---
 
@@ -280,24 +289,52 @@ make clean-cache    # purge pip + conda caches (safe; rebuild on next install)
 | 4-suite LIBERO eval (pretrained OpenVLA-OFT) | ✅ **79/80 = 98.75%** (paper avg 97.1%) |
 | `make test` (7 pytest smoke tests) | ✅ all passing |
 
-### Phase 2 — broader benchmarks (in progress)
+### Phase 2 — comparative benchmarking (✅ complete on libero_spatial)
+
+| Item | Result |
+|---|---|
+| LIBERO HDF5 → LeRobotDataset converter | ✅ 500 episodes / 62K frames / 9.6 min / 176 MB on disk |
+| LeRobot Diffusion Policy trained 100K steps on libero_spatial | ✅ final L1 loss 0.015, 5h 17m, 11 checkpoints |
+| DP eval pipeline (LeRobot DP ↔ LIBERO env adapter) | ✅ `scripts/eval_dp_libero_spatial.py` |
+| Head-to-head OpenVLA-OFT vs DP on libero_spatial | ✅ **100% vs 70% (Δ +30 pp)** |
+
+### Phase 2 — broader benchmarks
 
 | Method | Spatial | Object | Goal | 10 (Long) | Avg |
 |---|---:|---:|---:|---:|---:|
 | OpenVLA-OFT (pretrained, this work, 20 ep / suite) | **100.0%** | **100.0%** | **100.0%** | **95.0%** | **98.75%** |
 | OpenVLA-OFT (paper, 500 ep × 3 seeds) | 97.7% | 98.4% | 97.9% | 94.5% | 97.1% |
-| Diffusion Policy baseline | TBD | TBD | TBD | TBD | TBD |
+| **LeRobot Diffusion Policy** (this work, trained from scratch, 20 ep) | **70.0%** | — | — | — | — |
 | Octo baseline | TBD | TBD | TBD | TBD | TBD |
 | SmolVLA baseline | TBD | TBD | TBD | TBD | TBD |
+
+### Diffusion Policy baseline (LeRobot, Path B)
+
+A clean non-VLA comparison: pure visuomotor Diffusion Policy (Chi et al.) trained from scratch on the same 500 LIBERO-Spatial demos (62,250 frames, converted from HDF5 to LeRobotDataset format).
+
+| Item | Value |
+|---|---|
+| Architecture | 1D-Conv UNet + per-camera ResNet18 RGB encoder + FiLM |
+| Params | 278M (trainable) |
+| Train | 100,000 steps, batch 64, AMP, ~5h 17m on 1× A6000 |
+| Final train L1 loss | 0.015 |
+| Eval episodes | 20 (10 tasks × 2 trials) |
+| **Success rate** | **14/20 = 70.0%** |
+| Per-task breakdown | 5 tasks at 100%, 4 at 50%, 1 at 0% — long-tail failures on visually similar bowls |
+
+The training+eval pipeline is fully wired (`make convert-libero-to-lerobot → make train-dp-libero → make eval-dp-libero`), so reproducing or extending to the other LIBERO suites is one-line each.
+
+A sample DP success rollout: [smoke_outputs/libero_spatial_dp/sample_rollout_dp_bowl_plate.mp4](smoke_outputs/libero_spatial_dp/sample_rollout_dp_bowl_plate.mp4).
 
 ---
 
 ## Roadmap
 
-### Phase 2 (current) — comparative benchmarking
+### Phase 2 — comparative benchmarking
 
 - [x] LIBERO-{Spatial, Object, Goal, 10} pretrained evals (20 episodes each → 98.75% overall)
-- [ ] Diffusion Policy baseline on libero_spatial_no_noops
+- [x] **LeRobot Diffusion Policy** trained from scratch on libero_spatial (100K steps, 5h, AMP)
+- [x] DP eval pipeline + LIBERO env adapter (`scripts/eval_dp_libero_spatial.py`)
 - [ ] Octo baseline on libero_spatial_no_noops
 - [ ] SmolVLA baseline (LeRobot ecosystem)
 - [ ] Full 500-episode reproduction of paper numbers on one suite

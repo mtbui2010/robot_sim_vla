@@ -150,12 +150,12 @@ clean-dp-output:  ## Remove the DP training output dir (so `train-dp-libero` can
 	@echo "  -> cleaned $(DP_OUTPUT_DIR)"
 
 .PHONY: eval-dp-libero
-eval-dp-libero:  ## Eval trained DP checkpoint on libero_spatial (stub — see scripts/eval_dp_libero_spatial.py)
-	$(PY_OFT) $(SCRIPTS_DIR)/eval_dp_libero_spatial.py \
+eval-dp-libero:  ## Eval trained DP checkpoint on $(SUITE) (default libero_spatial)
+	$(PY_LEROBOT) $(SCRIPTS_DIR)/eval_dp_libero_spatial.py \
 	    --checkpoint $(DP_OUTPUT_DIR)/checkpoints/last/pretrained_model \
-	    --task-suite-name $(SUITE) \
+	    --task-suite $(SUITE) \
 	    --num-trials-per-task $(NUM_TRIALS) \
-	    --out $(SMOKE_DIR)/$(SUITE)_dp/
+	    --out $(SMOKE_DIR)/$(SUITE)_dp
 
 .PHONY: train-dp-libero
 train-dp-libero:  ## Train LeRobot Diffusion Policy on the converted LeRobotDataset (SUITE=libero_spatial)
