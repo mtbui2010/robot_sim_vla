@@ -298,6 +298,26 @@ make clean-cache    # purge pip + conda caches (safe; rebuild on next install)
 | DP eval pipeline (LeRobot DP ↔ LIBERO env adapter) | ✅ `scripts/eval_dp_libero_spatial.py` |
 | Head-to-head OpenVLA-OFT vs DP on libero_spatial | ✅ **100% vs 70% (Δ +30 pp)** |
 
+### Phase 4 part 1 — classical CV: hand–eye calibration from scratch (✅ complete)
+
+Two solvers implemented in pure NumPy with the math derived inline ([src/robot_sim_vla/perception/hand_eye.py](src/robot_sim_vla/perception/hand_eye.py)), validated by 5 pytest cases ([tests/test_hand_eye.py](tests/test_hand_eye.py)):
+
+- **Tsai–Lenz (1989)** — Procrustes on modified-Rodrigues vectors `P = 2 sin(θ/2)·k`.
+- **Park–Martin (1994)** — closed-form on SO(3) log-vectors.
+
+Mean rotation/translation error over 50 trials on synthetic AX=XB pairs:
+
+| Sensor noise | N motions | Tsai rot (deg) | Park rot (deg) | Tsai t (mm) | Park t (mm) |
+|---|---:|---:|---:|---:|---:|
+| 0.0° / 0.0 mm | 12 | 0.00 | 0.00 | 0.00 | 0.00 |
+| 0.1° / 1.0 mm | 12 | **0.13** | **0.14** | **1.17** | **1.17** |
+| 0.5° / 5.0 mm | 12 | 0.67 | 0.69 | 5.85 | 5.85 |
+| 1.0° / 10.0 mm | 30 | 0.81 | 0.82 | 7.51 | 7.51 |
+
+Error scales as **1/√N** as expected from statistical efficiency; both solvers agree to within 0.05° (Tsai uses sin-parameterised axes, Park uses log-vectors — they're equivalent up to a smooth re-parameterisation).
+
+Reproduce: `conda run -n openvla-oft python scripts/benchmark_hand_eye.py`.
+
 ### Phase 2 — broader benchmarks
 
 | Method | Spatial | Object | Goal | 10 (Long) | Avg |
