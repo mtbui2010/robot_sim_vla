@@ -1,0 +1,7 @@
+[smoke] creating env: Isaac-Lift-Cube-Franka-v0 (num_envs=2)
+[smoke] action space: Box(-inf, inf, (2, 8), float32)
+[smoke] obs space   : Dict('policy': Box(-inf, inf, (2, 36), float32))
+[smoke] reset OK, obs type: dict
+  obs['policy']: (2, 36)
+[smoke] stepped 20 frames OK, reward shape: (2,), reward[0]=0.0003
+[smoke] OK

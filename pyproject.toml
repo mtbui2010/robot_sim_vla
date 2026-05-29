@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "robot_sim_vla"
+version = "0.0.1"
+description = "Hybrid VLA + classical CV manipulation policy across Isaac Lab and MuJoCo"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "Trung" }]
+license = { text = "MIT" }
+
+dependencies = [
+    "numpy",
+    "hydra-core",
+    "omegaconf",
+    "tqdm",
+    "imageio[ffmpeg]",
+    "matplotlib",
+]
+
+[project.optional-dependencies]
+dev = ["ruff", "pytest", "ipykernel"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"

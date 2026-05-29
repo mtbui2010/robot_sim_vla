@@ -1,0 +1,325 @@
+# robot_sim_vla
+
+Vision-Language-Action manipulation policies on the Franka Panda, evaluated across **Isaac Lab** and **MuJoCo**, with a perception-first emphasis combining classical CV and modern foundation models.
+
+This repository tracks an end-to-end build: reusable Conda environments, smoke tests, pretrained-model sanity checks, and (in later phases) fine-tuning and a hybrid classical + VLA policy.
+
+---
+
+## Headline result
+
+| Benchmark | Method | Episodes | Success rate |
+|---|---|---:|---:|
+| LIBERO-Spatial | Pretrained OpenVLA-OFT (`moojink/openvla-7b-oft-finetuned-libero-spatial`) | 20 | **100.0%** (paper: 97.7% on 500) |
+
+Sample rollout (Franka picks the black bowl off the stove, places it on the plate):
+
+`smoke_outputs/libero_spatial_pretrained/sample_rollout_stove_bowl.mp4`
+
+---
+
+## Hardware / software prerequisites
+
+| Component | Requirement | Tested on |
+|---|---|---|
+| GPU | NVIDIA, ≥16 GB VRAM (fine-tune wants ≥24 GB) | 4× RTX A6000 (48 GB) |
+| Driver | ≥535 (CUDA 12.4 runtime) | 570.133.20, CUDA 12.8 |
+| OS | Ubuntu 22.04 (other 22.04-equivalent OK) | 22.04.5 LTS, GLIBC 2.35 |
+| Disk | ≥150 GB free (Isaac Sim 15 GB, OpenVLA-7B checkpoints 14 GB each, datasets ~10 GB) | 287 GB free after install |
+| Python | 3.10 in each conda env | 3.10.18 |
+| conda | ≥24.x | 25.5.1 (miniconda3) |
+
+---
+
+## Repository layout
+
+```
+robot_sim_vla/
+├── Makefile                  # all common workflows
+├── pyproject.toml            # editable Python package
+├── README.md
+├── envs/                     # pip freeze for each conda env (reproducibility)
+│   ├── openvla-oft.pip.txt
+│   ├── isaaclab.pip.txt
+│   └── lerobot.pip.txt
+├── scripts/                  # entry points
+│   ├── smoke_franka_mujoco.py
+│   ├── smoke_franka_isaaclab.py
+│   └── eval_libero_spatial_pretrained.sh
+├── src/robot_sim_vla/        # Python package (importable in any env)
+│   ├── tasks/                # task wrappers (mujoco/, isaaclab/)
+│   ├── perception/           # classical CV + foundation models
+│   ├── policies/             # VLA wrappers
+│   └── utils/
+├── configs/                  # Hydra / YAML configs
+├── smoke_outputs/            # results from smoke tests + evals
+├── notebooks/
+└── tests/
+```
+
+---
+
+## Conda environment design
+
+Three isolated environments avoid dependency conflicts between the simulators and the VLA training stacks:
+
+| Env | Python | Heavy deps | What you run from here |
+|---|---|---|---|
+| **`openvla-oft`** | 3.10 | PyTorch 2.2 + CUDA 12.1, MuJoCo 3.3.4, robosuite 1.4.1, LIBERO, OpenVLA-OFT, custom `transformers` 4.40.1 fork | LIBERO evals, MuJoCo smoke, OpenVLA-OFT fine-tune |
+| **`isaaclab`** | 3.10 | PyTorch 2.5.1 + CUDA 12.4, Isaac Sim 4.5.0, Isaac Lab 2.0.2 | Isaac Lab tasks, Isaac Sim rendering |
+| **`lerobot`** | 3.10 | PyTorch 2.7.1, LeRobot 0.3.4 | SmolVLA training/eval, LeRobot pipelines |
+
+Pip freezes are committed under [envs/](envs/).
+
+---
+
+## Quickstart — 30 seconds to a result
+
+If the three envs already exist on your machine (this repo's reference setup):
+
+```bash
+make check                # verify the 3 envs are healthy
+make smoke                # Franka smoke tests in MuJoCo + Isaac Lab (~30s + 30s)
+make eval-libero-spatial  # 20-trial sanity eval on LIBERO-Spatial (~5 min after checkpoint cached)
+```
+
+Then open `smoke_outputs/` for results.
+
+The default `make run` is the same as `make smoke eval-libero-spatial`.
+
+`make help` lists every target with a one-line description.
+
+---
+
+## Step-by-step setup (from a fresh machine)
+
+> ⏱  Total wall-clock time: ≈40 minutes on a 50 MB/s connection. Most of it is downloading Isaac Sim (15 GB) and a LIBERO checkpoint (14 GB).
+
+### 1. Install miniconda (skip if present)
+
+```bash
+wget https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh -O /tmp/miniconda.sh
+bash /tmp/miniconda.sh -b -p $HOME/miniconda3
+source $HOME/miniconda3/etc/profile.d/conda.sh
+```
+
+### 2. Create the `openvla-oft` env (MuJoCo + LIBERO + OpenVLA-OFT)
+
+```bash
+conda create -n openvla-oft python=3.10 -y
+conda activate openvla-oft
+
+# PyTorch matching OpenVLA-OFT's pin
+pip install torch==2.2.0 torchvision==0.17.0 --index-url https://download.pytorch.org/whl/cu121
+
+# Clone and install OpenVLA-OFT (uses a custom transformers fork)
+git clone https://github.com/moojink/openvla-oft.git $HOME/trung_workdir/remote_dir/openvla-oft
+cd $HOME/trung_workdir/remote_dir/openvla-oft
+pip install -e .
+
+# Clone and install LIBERO
+git clone https://github.com/Lifelong-Robot-Learning/LIBERO.git $HOME/trung_workdir/remote_dir/LIBERO
+pip install -e $HOME/trung_workdir/remote_dir/LIBERO
+pip install -r experiments/robot/libero/libero_requirements.txt
+
+# Quiet robosuite warning
+python $(python -c "import robosuite, os; print(os.path.join(os.path.dirname(robosuite.__file__), 'scripts', 'setup_macros.py'))")
+```
+
+### 3. Create the `isaaclab` env (Isaac Sim + Isaac Lab)
+
+```bash
+conda create -n isaaclab python=3.10 -y
+conda activate isaaclab
+
+# PyTorch matching Isaac Sim 4.5
+pip install torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cu124
+
+# Isaac Sim 4.5 via pip (skips Omniverse Launcher)
+pip install 'isaacsim[all,extscache]==4.5.0' --extra-index-url https://pypi.nvidia.com
+
+# Persist EULA acceptance for non-interactive runs
+mkdir -p $CONDA_PREFIX/etc/conda/activate.d
+echo 'export OMNI_KIT_ACCEPT_EULA=YES' > $CONDA_PREFIX/etc/conda/activate.d/isaacsim_eula.sh
+
+# Isaac Lab v2.0.2 (matches Isaac Sim 4.5)
+git clone --depth 1 --branch v2.0.2 https://github.com/isaac-sim/IsaacLab.git $HOME/trung_workdir/remote_dir/IsaacLab
+cd $HOME/trung_workdir/remote_dir/IsaacLab
+./isaaclab.sh -i
+```
+
+### 4. (Optional) create the `lerobot` env for SmolVLA
+
+```bash
+conda create -n lerobot python=3.10 -y
+conda activate lerobot
+pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cu124
+pip install -e $HOME/trung_workdir/remote_dir/lerobot   # clone LeRobot first
+```
+
+### 5. Install this project's Python package as editable
+
+```bash
+cd $HOME/trung_workdir/robot_sim_vla
+make install-package
+```
+
+### 6. Verify
+
+```bash
+make check    # prints package versions for each env
+make smoke    # ~60 seconds total — should produce smoke_outputs/*.png + .log
+```
+
+---
+
+## How to run — common workflows
+
+### Smoke tests
+
+```bash
+make smoke-mujoco          # ~30s, writes smoke_outputs/franka_mujoco_frontview.png
+make smoke-isaaclab        # ~20s, writes smoke_outputs/franka_isaaclab_smoke.log
+                           # NB: Isaac Sim swallows stdout; check the log file
+```
+
+### LIBERO sanity eval (pretrained OpenVLA-OFT)
+
+The defaults are tuned for a fast sanity check (2 trials per task, 10 tasks per suite → 20 episodes). The paper uses 50 trials per task → 500 episodes per suite.
+
+```bash
+make eval-libero-spatial                       # quick — ~5 min after first checkpoint download
+make eval-libero-spatial NUM_TRIALS=50         # full paper-equivalent — ~2 hours
+make eval-libero-all NUM_TRIALS=2              # all 4 suites, quick mode — ~25 min
+```
+
+The first run of each suite downloads its 14 GB checkpoint from HuggingFace; subsequent runs are cached.
+
+Outputs land under `smoke_outputs/libero_<suite>_pretrained/`:
+- `EVAL-libero_<suite>-openvla-*.txt` — per-episode log + final success rate
+- One `.mp4` per episode (rollouts) — stored in `~/trung_workdir/remote_dir/openvla-oft/rollouts/` and a sample is copied here
+
+### LIBERO fine-tuning
+
+The fine-tune is long (paper: 150K steps on 8× A100, ≈18 h). For now, the Makefile only prints the recommended command — adapt it to your hardware:
+
+```bash
+make finetune-libero-spatial-help
+```
+
+### Datasets
+
+```bash
+make download-libero-rlds     # ≈10 GB — the modified_libero_rlds dataset on HF
+```
+
+### Housekeeping
+
+```bash
+make check          # confirm envs work
+make freeze         # re-export envs/*.pip.txt
+make disk           # show project + cache disk usage
+make gpus           # nvidia-smi summary
+make clean-outputs  # remove smoke_outputs/libero_* (results)
+make clean-cache    # purge pip + conda caches (safe; rebuild on next install)
+```
+
+---
+
+## Results
+
+### Phase 1 — environment + sanity (✅ complete)
+
+| Item | Result |
+|---|---|
+| `openvla-oft` env (reused) | ✅ verified — torch 2.2 + 4 GPUs + MuJoCo + LIBERO + OpenVLA-OFT |
+| `isaaclab` env (new) | ✅ Isaac Sim 4.5 + Isaac Lab 2.0.2 + 4× A6000 detected |
+| `lerobot` env (reused) | ✅ torch 2.7 + LeRobot 0.3.4 |
+| Franka in MuJoCo (`Lift` task) | ✅ load + step + RGB render |
+| Franka in Isaac Lab (`Isaac-Lift-Cube-Franka-v0`) | ✅ load + step (obs `(N, 36)`, act `(N, 8)`) |
+| LIBERO-Spatial pretrained eval (20 episodes) | ✅ **100.0%** vs paper 97.7% |
+
+### Phase 2 — broader benchmarks (in progress)
+
+| Suite | Method | Episodes | Success | Paper |
+|---|---|---:|---:|---:|
+| LIBERO-Spatial | OpenVLA-OFT (pretrained) | 20 | **100.0%** | 97.7% |
+| LIBERO-Object  | OpenVLA-OFT (pretrained) | TBD | TBD | 98.4% |
+| LIBERO-Goal    | OpenVLA-OFT (pretrained) | TBD | TBD | 97.9% |
+| LIBERO-10      | OpenVLA-OFT (pretrained) | TBD | TBD | 94.5% |
+| Diffusion Policy baseline | — | — | TBD | — |
+| Octo baseline | — | — | TBD | — |
+| SmolVLA baseline | — | — | TBD | — |
+
+---
+
+## Roadmap
+
+### Phase 2 (current) — comparative benchmarking
+
+- [x] LIBERO-Spatial sanity (20 episodes, 100% success)
+- [ ] LIBERO-{Object, Goal, 10} pretrained evals (20 episodes each)
+- [ ] Diffusion Policy baseline on libero_spatial_no_noops
+- [ ] Octo baseline on libero_spatial_no_noops
+- [ ] SmolVLA baseline (LeRobot ecosystem)
+- [ ] Full 500-episode reproduction of paper numbers on one suite
+
+### Phase 3 — fine-tuning & custom task
+
+- [ ] Fine-tune OpenVLA-OFT on a custom Franka task (cube-stack, pour)
+- [ ] Collect demonstrations via scripted policy + classical CV
+- [ ] Cross-sim transfer study (train Isaac Lab → eval MuJoCo or vice versa)
+
+### Phase 4 — hybrid VLA + classical CV
+
+- [ ] Hand-eye calibration pipeline (Tsai-Lenz, Park-Martin) — implement from scratch
+- [ ] 6D pose pipeline: SAM2 → FoundationPose → ICP refinement
+- [ ] Hybrid policy: VLA emits target object + approach direction; classical IBVS does final approach
+- [ ] Robustness study (lighting, distractors, occlusion) for VLA vs classical vs hybrid
+
+### Phase 5 — sim-to-real (deferred; hardware available)
+
+- [ ] Domain randomization in training
+- [ ] Deploy on xArm (real hardware available)
+- [ ] Measure sim-to-real gap for VLA vs classical vs hybrid
+
+---
+
+## Design notes
+
+- **Why three envs?** Isaac Sim 4.5 pins PyTorch 2.5 + CUDA 12.4 and a specific numpy. OpenVLA-OFT pins PyTorch 2.2 + a custom `transformers` 4.40.1 fork. LeRobot tracks the latest. Sharing one env causes resolver conflicts in `tokenizers`/`huggingface_hub`. The split is the path of least pain.
+- **VLA inference talks to the simulator via env stepping**, not via importing each other — keep them in their own processes when necessary.
+- **`OMNI_KIT_ACCEPT_EULA=YES`** is persisted in the `isaaclab` conda activate script so headless runs don't prompt.
+- **Isaac Sim swallows stdout** — all Isaac Lab scripts in this repo write progress to a log file in `smoke_outputs/` in addition to printing.
+- **Why pin Isaac Lab to `v2.0.2`?** It matches Isaac Sim 4.5.0 exactly. `v2.1.x` requires a newer Isaac Sim that wasn't tested here.
+
+---
+
+## Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| `EOFError: EOF when reading a line` during `import isaacsim` | `export OMNI_KIT_ACCEPT_EULA=YES` before running. The activate script in this repo does that automatically when you `conda activate isaaclab`. |
+| Isaac Lab smoke runs but no `[smoke]` prints in stdout | Isaac Sim captures stdout. Check `smoke_outputs/franka_isaaclab_smoke.log`. |
+| `cannot import name 'load_vla' from 'prismatic.vla'` | Harmless — OpenVLA-OFT moved the API. Code in `experiments/robot/libero/` uses the right path. |
+| `EGLError: EGL_NOT_INITIALIZED` at process exit | Cleanup race in `robosuite` headless EGL renderer. Cosmetic; eval results are already saved by then. |
+| `Cuda failure ... 'peer access is already enabled'` | Cosmetic warning from Isaac Sim's GPU peer-to-peer probe. Run continues. |
+| LIBERO eval first run hangs at "downloading" | Checkpoint is 14 GB. Subsequent runs use the local cache. |
+
+---
+
+## References
+
+- **OpenVLA-OFT** — Kim et al., *Fine-Tuning Vision-Language-Action Models: Optimizing Speed and Success*, 2025. [Code](https://github.com/moojink/openvla-oft) · [Paper](https://arxiv.org/abs/2502.19645)
+- **OpenVLA** — Kim et al., *OpenVLA: An Open-Source Vision-Language-Action Model*, 2024. [Code](https://github.com/openvla/openvla) · [Paper](https://arxiv.org/abs/2406.09246)
+- **LIBERO** — Liu et al., *LIBERO: Benchmarking Knowledge Transfer for Lifelong Robot Learning*, 2024. [Code](https://github.com/Lifelong-Robot-Learning/LIBERO)
+- **Isaac Lab** — NVIDIA, 2025. [Docs](https://isaac-sim.github.io/IsaacLab/)
+- **robosuite** — Zhu et al. [Code](https://github.com/ARISE-Initiative/robosuite)
+- **LeRobot** — HuggingFace. [Code](https://github.com/huggingface/lerobot)
+- **SmolVLA** — HuggingFace, 2025.
+
+---
+
+## License
+
+MIT (see `LICENSE`).

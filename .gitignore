@@ -1,0 +1,46 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Envs
+.venv/
+venv/
+env/
+*.env
+
+# Data & artifacts
+data/
+checkpoints/
+runs/
+wandb/
+outputs/
+logs/
+
+# Smoke outputs: by default ignore generated artifacts...
+smoke_outputs/**/*.mp4
+smoke_outputs/**/*.png
+
+# ...except small "sample_*" demos and the EVAL log we commit for the README
+!smoke_outputs/**/sample_*.mp4
+!smoke_outputs/**/sample_*.png
+!smoke_outputs/franka_mujoco_frontview.png
+!smoke_outputs/franka_isaaclab_smoke.log
+!smoke_outputs/**/EVAL-*.txt
+!smoke_outputs/.gitkeep
+
+# Notebooks
+.ipynb_checkpoints/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
