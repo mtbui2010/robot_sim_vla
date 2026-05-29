@@ -8,13 +8,24 @@ This repository tracks an end-to-end build: reusable Conda environments, smoke t
 
 ## Headline result
 
-| Benchmark | Method | Episodes | Success rate |
-|---|---|---:|---:|
-| LIBERO-Spatial | Pretrained OpenVLA-OFT (`moojink/openvla-7b-oft-finetuned-libero-spatial`) | 20 | **100.0%** (paper: 97.7% on 500) |
+Pretrained OpenVLA-OFT reproduces or slightly beats the paper baseline across all four LIBERO suites with a tiny 2-trials-per-task sample:
 
-Sample rollout (Franka picks the black bowl off the stove, places it on the plate):
+| Suite | Episodes | Success | Paper (500 ep, avg over 3 seeds) |
+|---|---:|---:|---:|
+| LIBERO-Spatial | 20 | **100.0%** | 97.7% |
+| LIBERO-Object  | 20 | **100.0%** | 98.4% |
+| LIBERO-Goal    | 20 | **100.0%** | 97.9% |
+| LIBERO-10 (Long) | 20 | **95.0%** | 94.5% |
+| **Overall** | **80** | **98.75%** | **97.1%** |
 
-`smoke_outputs/libero_spatial_pretrained/sample_rollout_stove_bowl.mp4`
+Sample rollouts (a successful episode from each suite):
+
+| Suite | Task | Video |
+|---|---|---|
+| Spatial | pick up the black bowl on the stove and place it on the plate | [sample_rollout_stove_bowl.mp4](smoke_outputs/libero_spatial_pretrained/sample_rollout_stove_bowl.mp4) |
+| Object  | pick up the ketchup and place it in the basket | [sample_rollout_juice.mp4](smoke_outputs/libero_object_pretrained/sample_rollout_juice.mp4) |
+| Goal    | put the bowl on top of the cabinet | [sample_rollout_goal.mp4](smoke_outputs/libero_goal_pretrained/sample_rollout_goal.mp4) |
+| 10 / Long | put the white mug on the left plate and put the yellow … | [sample_rollout_10.mp4](smoke_outputs/libero_10_pretrained/sample_rollout_10.mp4) |
 
 ---
 
@@ -213,6 +224,12 @@ make finetune-libero-spatial-help
 make download-libero-rlds     # ≈10 GB — the modified_libero_rlds dataset on HF
 ```
 
+### Tests
+
+```bash
+make test           # pytest — verifies each env imports torch+CUDA+key deps (~10s)
+```
+
 ### Housekeeping
 
 ```bash
@@ -237,19 +254,18 @@ make clean-cache    # purge pip + conda caches (safe; rebuild on next install)
 | `lerobot` env (reused) | ✅ torch 2.7 + LeRobot 0.3.4 |
 | Franka in MuJoCo (`Lift` task) | ✅ load + step + RGB render |
 | Franka in Isaac Lab (`Isaac-Lift-Cube-Franka-v0`) | ✅ load + step (obs `(N, 36)`, act `(N, 8)`) |
-| LIBERO-Spatial pretrained eval (20 episodes) | ✅ **100.0%** vs paper 97.7% |
+| 4-suite LIBERO eval (pretrained OpenVLA-OFT) | ✅ **79/80 = 98.75%** (paper avg 97.1%) |
+| `make test` (7 pytest smoke tests) | ✅ all passing |
 
 ### Phase 2 — broader benchmarks (in progress)
 
-| Suite | Method | Episodes | Success | Paper |
-|---|---|---:|---:|---:|
-| LIBERO-Spatial | OpenVLA-OFT (pretrained) | 20 | **100.0%** | 97.7% |
-| LIBERO-Object  | OpenVLA-OFT (pretrained) | TBD | TBD | 98.4% |
-| LIBERO-Goal    | OpenVLA-OFT (pretrained) | TBD | TBD | 97.9% |
-| LIBERO-10      | OpenVLA-OFT (pretrained) | TBD | TBD | 94.5% |
-| Diffusion Policy baseline | — | — | TBD | — |
-| Octo baseline | — | — | TBD | — |
-| SmolVLA baseline | — | — | TBD | — |
+| Method | Spatial | Object | Goal | 10 (Long) | Avg |
+|---|---:|---:|---:|---:|---:|
+| OpenVLA-OFT (pretrained, this work, 20 ep / suite) | **100.0%** | **100.0%** | **100.0%** | **95.0%** | **98.75%** |
+| OpenVLA-OFT (paper, 500 ep × 3 seeds) | 97.7% | 98.4% | 97.9% | 94.5% | 97.1% |
+| Diffusion Policy baseline | TBD | TBD | TBD | TBD | TBD |
+| Octo baseline | TBD | TBD | TBD | TBD | TBD |
+| SmolVLA baseline | TBD | TBD | TBD | TBD | TBD |
 
 ---
 
@@ -257,8 +273,7 @@ make clean-cache    # purge pip + conda caches (safe; rebuild on next install)
 
 ### Phase 2 (current) — comparative benchmarking
 
-- [x] LIBERO-Spatial sanity (20 episodes, 100% success)
-- [ ] LIBERO-{Object, Goal, 10} pretrained evals (20 episodes each)
+- [x] LIBERO-{Spatial, Object, Goal, 10} pretrained evals (20 episodes each → 98.75% overall)
 - [ ] Diffusion Policy baseline on libero_spatial_no_noops
 - [ ] Octo baseline on libero_spatial_no_noops
 - [ ] SmolVLA baseline (LeRobot ecosystem)

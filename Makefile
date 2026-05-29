@@ -181,6 +181,12 @@ disk:  ## Show disk usage of project + caches
 	@echo "=== conda envs ==="; du -sh $(HOME)/miniconda3/envs/*
 	@echo "=== Free ==="; df -h /home | tail -1
 
+# ───── Tests ─────
+
+.PHONY: test
+test:  ## Run pytest smoke tests (verifies envs + package importable)
+	$(PY_OFT) -m pytest tests/ -v --tb=short
+
 # ───── Info ─────
 
 .PHONY: gpus
