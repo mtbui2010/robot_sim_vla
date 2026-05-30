@@ -33,6 +33,9 @@ smoke_outputs/**/*.png
 !smoke_outputs/**/EVAL-*.txt
 !smoke_outputs/.gitkeep
 
+# Benchmark figures are committed (they're documentation).
+!docs/figures/**/*.png
+
 # Notebooks
 .ipynb_checkpoints/
 
