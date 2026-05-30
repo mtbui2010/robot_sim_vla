@@ -38,7 +38,10 @@ import time
 
 import h5py
 import numpy as np
-from lerobot.datasets.lerobot_dataset import LeRobotDataset
+
+# `lerobot` only needs to be importable when running the converter; importing
+# this module from other envs (openvla-oft for tests, etc.) should not require
+# the lerobot install. Defer the heavy import until convert_suite() is called.
 
 LIBERO_FPS = 20  # libero uses robosuite control_freq=20
 IMG_HW = 128
@@ -99,7 +102,8 @@ def convert_suite(
     root: pathlib.Path | None,
     overwrite: bool = False,
     max_demos_per_file: int | None = None,
-) -> LeRobotDataset:
+):
+    from lerobot.datasets.lerobot_dataset import LeRobotDataset
     hdf5_files = sorted(src_dir.glob("*.hdf5"))
     if not hdf5_files:
         raise FileNotFoundError(f"No HDF5 files in {src_dir}")
