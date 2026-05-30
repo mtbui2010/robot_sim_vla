@@ -1,0 +1,39 @@
+[octo-eval] pretrained = hf://rail-berkeley/octo-base-1.5
+[octo-eval] suite      = libero_spatial
+[octo-eval] unnorm key = fractal20220817_data
+[octo-eval] loaded; JAX devices = [cuda(id=0), cuda(id=1), cuda(id=2), cuda(id=3)]
+
+[task 0/9] pick up the black bowl between the plate and the ramekin and place it on the plate
+  ep 1: success=False total=0/1 (0.0%)
+
+[task 1/9] pick up the black bowl next to the ramekin and place it on the plate
+  ep 1: success=False total=0/2 (0.0%)
+
+[task 2/9] pick up the black bowl from table center and place it on the plate
+  ep 1: success=False total=0/3 (0.0%)
+
+[task 3/9] pick up the black bowl on the cookie box and place it on the plate
+  ep 1: success=False total=0/4 (0.0%)
+
+[task 4/9] pick up the black bowl in the top drawer of the wooden cabinet and place it on the plate
+  ep 1: success=False total=0/5 (0.0%)
+
+[task 5/9] pick up the black bowl on the ramekin and place it on the plate
+  ep 1: success=False total=0/6 (0.0%)
+
+[task 6/9] pick up the black bowl next to the cookie box and place it on the plate
+  ep 1: success=False total=0/7 (0.0%)
+
+[task 7/9] pick up the black bowl on the stove and place it on the plate
+  ep 1: success=False total=0/8 (0.0%)
+
+[task 8/9] pick up the black bowl next to the plate and place it on the plate
+  ep 1: success=False total=0/9 (0.0%)
+
+[task 9/9] pick up the black bowl on the wooden cabinet and place it on the plate
+  ep 1: success=False total=0/10 (0.0%)
+
+[octo-eval] DONE
+Total episodes: 10
+Total successes: 0
+Overall success rate: 0.0000 (0.0%)

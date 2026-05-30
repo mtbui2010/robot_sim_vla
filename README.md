@@ -322,11 +322,21 @@ Reproduce: `conda run -n openvla-oft python scripts/benchmark_hand_eye.py`.
 
 | Method | Spatial | Object | Goal | 10 (Long) | Avg |
 |---|---:|---:|---:|---:|---:|
-| OpenVLA-OFT (pretrained, this work, 20 ep / suite) | **100.0%** | **100.0%** | **100.0%** | **95.0%** | **98.75%** |
+| OpenVLA-OFT (pretrained on the suite, 20 ep) | **100.0%** | **100.0%** | **100.0%** | **95.0%** | **98.75%** |
 | OpenVLA-OFT (paper, 500 ep × 3 seeds) | 97.7% | 98.4% | 97.9% | 94.5% | 97.1% |
-| **LeRobot Diffusion Policy** (this work, trained from scratch, 20 ep) | **70.0%** | — | — | — | — |
-| Octo baseline | TBD | TBD | TBD | TBD | TBD |
+| **LeRobot Diffusion Policy** (this work, 100K steps from scratch, 20 ep) | **70.0%** | — | — | — | — |
+| **Octo-base-1.5** zero-shot (OXE pretrain, no LIBERO finetune, 10 ep) | **0.0%** | — | — | — | — |
 | SmolVLA baseline | TBD | TBD | TBD | TBD | TBD |
+
+The three-way comparison on LIBERO-Spatial gives a clean ladder:
+
+```
+zero-shot Octo (no LIBERO finetune)   →   0.0%   ░
+trained DP (100K steps from scratch)  →  70.0%   ██████████████
+pretrained OpenVLA-OFT (language)     → 100.0%   ████████████████████
+```
+
+The zero-shot Octo number is consistent with the expectation that OXE pretraining alone doesn't transfer to LIBERO's specific Franka + controller + scene distribution; a LIBERO fine-tune is needed for a fair Octo comparison (deferred).
 
 ### Diffusion Policy baseline (LeRobot, Path B)
 

@@ -1,0 +1,6 @@
+[octo-eval] pretrained = hf://rail-berkeley/octo-base-1.5
+[octo-eval] suite      = libero_spatial
+[octo-eval] unnorm key = fractal20220817_data
+[octo-eval] loaded; JAX devices = [cuda(id=0), cuda(id=1), cuda(id=2), cuda(id=3)]
+
+[task 0/9] pick up the black bowl between the plate and the ramekin and place it on the plate

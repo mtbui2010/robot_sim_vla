@@ -1,0 +1,9 @@
+{
+  "suite": "libero_spatial",
+  "pretrained": "hf://rail-berkeley/octo-base-1.5",
+  "unnorm_key": "fractal20220817_data",
+  "num_trials_per_task": 1,
+  "total_episodes": 10,
+  "total_successes": 0,
+  "overall_success_rate": 0.0
+}
