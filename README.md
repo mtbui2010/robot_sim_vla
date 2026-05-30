@@ -298,14 +298,14 @@ make clean-cache    # purge pip + conda caches (safe; rebuild on next install)
 | DP eval pipeline (LeRobot DP ↔ LIBERO env adapter) | ✅ `scripts/eval_dp_libero_spatial.py` |
 | Head-to-head OpenVLA-OFT vs DP on libero_spatial | ✅ **100% vs 70% (Δ +30 pp)** |
 
-### Phase 4 part 1 — classical CV: hand–eye calibration from scratch (✅ complete)
+### Phase 4 — classical CV: 6D pose foundations from scratch (✅ complete)
 
-Two solvers implemented in pure NumPy with the math derived inline ([src/robot_sim_vla/perception/hand_eye.py](src/robot_sim_vla/perception/hand_eye.py)), validated by 5 pytest cases ([tests/test_hand_eye.py](tests/test_hand_eye.py)):
+Three independent from-scratch implementations in `src/robot_sim_vla/perception/`, validated by **15 pytest cases**, with `cv2`-free maths and benchmark sweeps.
 
-- **Tsai–Lenz (1989)** — Procrustes on modified-Rodrigues vectors `P = 2 sin(θ/2)·k`.
-- **Park–Martin (1994)** — closed-form on SO(3) log-vectors.
+#### Part 1: Hand-eye calibration
 
-Mean rotation/translation error over 50 trials on synthetic AX=XB pairs:
+- **Tsai-Lenz (1989)** — Procrustes on modified-Rodrigues vectors `P = 2 sin(θ/2)·k`.
+- **Park-Martin (1994)** — closed-form on SO(3) log-vectors.
 
 | Sensor noise | N motions | Tsai rot (deg) | Park rot (deg) | Tsai t (mm) | Park t (mm) |
 |---|---:|---:|---:|---:|---:|
@@ -314,9 +314,33 @@ Mean rotation/translation error over 50 trials on synthetic AX=XB pairs:
 | 0.5° / 5.0 mm | 12 | 0.67 | 0.69 | 5.85 | 5.85 |
 | 1.0° / 10.0 mm | 30 | 0.81 | 0.82 | 7.51 | 7.51 |
 
-Error scales as **1/√N** as expected from statistical efficiency; both solvers agree to within 0.05° (Tsai uses sin-parameterised axes, Park uses log-vectors — they're equivalent up to a smooth re-parameterisation).
+#### Part 2a: Camera intrinsic calibration (Zhang 2000, linear)
 
-Reproduce: `conda run -n openvla-oft python scripts/benchmark_hand_eye.py`.
+Recover K from N planar-target views: normalised DLT homography per view → linear system for ω = (KKᵀ)⁻¹ → closed-form K + per-view (R, t).
+
+| Pixel noise | N views | fx error (%) | fy error (%) | (cx, cy) error (px) |
+|---|---:|---:|---:|---:|
+| 0.0 | 15 | < 0.5 | < 0.5 | < 2 |
+| 0.1 | 15 | < 3 | < 3 | — |
+| 0.5 | 15 | < 3 | < 3 | — |
+
+#### Part 2b: Perspective-n-Point (PnP) from scratch
+
+- **`pnp_dlt`** — Direct Linear Transform via SVD, with 4-way sign disambiguation picking the solution with all-positive depths and minimum reprojection error.
+- **`pnp_iterative`** — Levenberg-Marquardt refinement of reprojection error on `(δω, δt) ∈ R⁶`.
+
+Mean over 50 trials (random pose, points in box of side 0.4 m at 0.3–1.0 m depth):
+
+| Pixel noise | N points | DLT rot (°) | iter rot (°) | DLT t (mm) | iter t (mm) | iter reproj RMSE (px) |
+|---|---:|---:|---:|---:|---:|---:|
+| 0.0 | 30 | 0.000 | 0.000 | 0.00 | 0.00 | 0.000 |
+| 0.3 | 30 | 0.060 | **0.021** | 0.59 | **0.19** | 0.397 |
+| 1.0 | 30 | 0.201 | **0.069** | 1.98 | **0.62** | 1.322 |
+| 3.0 | 100 | 0.280 | **0.107** | 2.39 | **0.95** | 4.173 |
+
+Errors scale linearly with pixel noise and as 1/√N with sample size; LM refinement consistently beats plain DLT by **2-3×** on noisy data.
+
+Reproduce: `conda run -n openvla-oft python scripts/benchmark_hand_eye.py` (or `benchmark_pnp.py`).
 
 ### Phase 2 — broader benchmarks
 
