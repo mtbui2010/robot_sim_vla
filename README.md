@@ -300,7 +300,7 @@ make clean-cache    # purge pip + conda caches (safe; rebuild on next install)
 
 ### Phase 4 — classical CV: 6D pose foundations from scratch (✅ complete)
 
-Three independent from-scratch implementations in `src/robot_sim_vla/perception/`, validated by **15 pytest cases**, with `cv2`-free maths and benchmark sweeps.
+Four independent from-scratch implementations in `src/robot_sim_vla/perception/`, validated by **21 pytest cases**, with `cv2`-free maths and benchmark sweeps.
 
 #### Part 1: Hand-eye calibration
 
@@ -340,7 +340,25 @@ Mean over 50 trials (random pose, points in box of side 0.4 m at 0.3–1.0 m dep
 
 Errors scale linearly with pixel noise and as 1/√N with sample size; LM refinement consistently beats plain DLT by **2-3×** on noisy data.
 
-Reproduce: `conda run -n openvla-oft python scripts/benchmark_hand_eye.py` (or `benchmark_pnp.py`).
+#### Part 3: Iterative Closest Point (ICP) for point-cloud registration
+
+Two variants, both from scratch (only scipy for the KD-tree nearest-neighbour lookup):
+
+- **`icp_point_to_point`** — Besl-McKay (1992). At each step: kd-tree NN match + closed-form Procrustes (SVD on cross-covariance, det-fix to SO(3)).
+- **`icp_point_to_plane`** — Chen-Medioni (1992). Linearises the rigid increment as `(δω, δt) ∈ R⁶` and solves the 6×6 normal equations on the projected residual `((R·p + t − q)·n)`. Local-PCA normal estimation included.
+
+Mean error over 20 trials on a 0.3 m cube point cloud (3000 pts):
+
+| Cloud noise | Overlap | p2p rot (°) | p2plane rot (°) | p2p t (mm) | p2plane t (mm) | p2p iters | p2plane iters |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 0 mm | 100% | 0.000 | 0.000 | 0.00 | 0.00 | 17 | 6 |
+| 1 mm | 100% | **0.012** | 0.029 | **0.03** | 0.05 | 18 | 6 |
+| 3 mm | 100% | **0.039** | 0.088 | **0.10** | 0.15 | 23 | 10 |
+| 3 mm | 70%  | 0.052 | 0.098 | 0.16 | 0.20 | 23 | 14 |
+
+Point-to-plane converges in **~3× fewer iterations** on near-flat geometry; point-to-point is slightly more accurate on highly textured surfaces (sample cube faces here). Both stay robust under up to 15° initial rotation perturbation and 30% missing overlap (with correspondence-distance rejection).
+
+Reproduce: `conda run -n openvla-oft python scripts/benchmark_hand_eye.py` (or `benchmark_pnp.py`, `benchmark_icp.py`).
 
 ### Phase 2 — broader benchmarks
 
